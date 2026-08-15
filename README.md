@@ -36,15 +36,15 @@
 
     git clone https://github.com/fahadkalil/bigdata_docker.git
     cd bigdata_docker
-    docker compose up -d --pull=always
+    docker compose up -d --pull=always --force-recreate
 
 ### Atualizar repositório git + containers do Docker
 
     git pull
-    docker compose up -d --remove-orphans
+    docker compose up -d --remove-orphans --force-recreate
 
 ### ⚠️ Atualização completa: repositório git + imagens e containers do Docker ⚠️
 
     git pull
-    docker compose up -d --remove-orphans --pull=always
+    docker compose up -d --remove-orphans --pull=always --force-recreate
     
