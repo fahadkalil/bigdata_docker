@@ -1,0 +1,4 @@
+# Desafio "Corrida de Dados": configuração local do grupo e pipelines dos alunos
+.env
+desafio/meu_pipeline_*.sql
+__pycache__/

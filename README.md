@@ -30,21 +30,36 @@
 - Linux tools: nano / vim / less / gzip / zip / unzip / nc / curl / wget / ping
 - JARs do Flink para: Connectors e Formats
 
+### Flink + S3 (Alarik)
+
+O Flink (jobmanager e taskmanager) vem com o plugin `flink-s3-fs-hadoop` habilitado e configurado para o
+Alarik do repositório [bigdata_datalake_docker](https://github.com/fahadkalil/bigdata_datalake_docker)
+(`s3.endpoint: http://alarik:8080`, *path style*, chaves definidas nos dois `docker-compose.yml`).
+Para testar a gravação: `docker exec -it flink-jobmanager ./bin/sql-client.sh -f /opt/desafio/sql/teste_s3.sql`.
+Suba a stack do `bigdata_docker` antes da do Alarik (a rede `bigdata_docker_default` é criada aqui).
+
+### Desafio 2026/2 "Corrida de Dados: Delivery"
+
+Competição em grupos (Kafka + Flink + Alarik). Veja o [edital](desafio/EDITAL.md).
+Os serviços `desafio-gerador` e `desafio-submeter` usam o *profile* `desafio`, ou seja, **não** sobem com o
+`docker compose up` normal; são executados sob demanda com `docker compose run --rm ...`.
+Para o desafio, suba só o necessário: `docker compose up -d kafka flink-jobmanager flink-taskmanager`.
+
 ---
 
 ### Primeiro uso (ou instalação limpa)
 
     git clone https://github.com/fahadkalil/bigdata_docker.git
     cd bigdata_docker
-    docker compose up -d --pull=always
+    docker compose up -d --pull=always --force-recreate
 
 ### Atualizar repositório git + containers do Docker
 
     git pull
-    docker compose up -d --remove-orphans
+    docker compose up -d --remove-orphans --force-recreate
 
 ### ⚠️ Atualização completa: repositório git + imagens e containers do Docker ⚠️
 
     git pull
-    docker compose up -d --remove-orphans --pull=always
+    docker compose up -d --remove-orphans --pull=always --force-recreate
     

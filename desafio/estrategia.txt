@@ -1,0 +1,13 @@
+GRUPO: (preencha)
+INTEGRANTES: (preencha)
+
+Responda em até 5 linhas no total.
+
+1) Em qual(is) camada(s) vocês deduplicaram (Kafka, Flink, sink) e por quê?
+
+
+2) Qual chave usaram para identificar duplicatas, por quanto tempo o Flink guarda os ids já vistos (estado) e que risco isso traz?
+
+
+3) O que acontece com um evento duplicado que chega muito atrasado no pipeline de vocês?
+

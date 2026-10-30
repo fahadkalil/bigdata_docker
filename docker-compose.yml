@@ -111,8 +111,17 @@ services:
       - |
         FLINK_PROPERTIES=
         jobmanager.rpc.address: flink-jobmanager
+        s3.endpoint: http://alarik:8080
+        s3.path.style.access: true
+        s3.endpoint.region: ${ALARIK_REGION:-us-east-1}
+        s3.access-key: ${ALARIK_ACCESS_KEY:-ALARIKDESAFIO0000001}
+        s3.secret-key: ${ALARIK_SECRET_KEY:-alarikdesafio-secret-key-0000000000000001}
+      # Ativa o plugin S3 que já vem na imagem do Flink (permite gravar em s3://... no Alarik)
+      - ENABLE_BUILT_IN_PLUGINS=flink-s3-fs-hadoop-1.20.0.jar
+    volumes:
+      - ./desafio:/opt/desafio   # SQLs do desafio (ex.: /opt/desafio/sql/rodada1_ddl.sql)
     command: jobmanager
-  
+
   flink-taskmanager:
     image: fahadkalil/my-flink
     container_name: flink-taskmanager
@@ -125,6 +134,51 @@ services:
         FLINK_PROPERTIES=
         jobmanager.rpc.address: flink-jobmanager
         taskmanager.numberOfTaskSlots: 16
+        s3.endpoint: http://alarik:8080
+        s3.path.style.access: true
+        s3.endpoint.region: ${ALARIK_REGION:-us-east-1}
+        s3.access-key: ${ALARIK_ACCESS_KEY:-ALARIKDESAFIO0000001}
+        s3.secret-key: ${ALARIK_SECRET_KEY:-alarikdesafio-secret-key-0000000000000001}
+      - ENABLE_BUILT_IN_PLUGINS=flink-s3-fs-hadoop-1.20.0.jar
+
+  # ---------------------------------------------------------------------------
+  # Desafio "Corrida de Dados" (profile 'desafio': NÃO sobem com o 'docker compose up' normal)
+  #   docker compose run --rm desafio-gerador  --rodada 1
+  #   docker compose run --rm desafio-submeter --rodada 1
+  # Detalhes em desafio/EDITAL.md
+  # ---------------------------------------------------------------------------
+  desafio-gerador:
+    profiles: ["desafio"]
+    build: ./desafio
+    image: bigdata-desafio-tools
+    depends_on:
+      - kafka
+    working_dir: /desafio
+    entrypoint: ["python", "gerador.py"]
+    environment:
+      GRUPO_ID: ${GRUPO_ID:-}
+      CHAVE_GRUPO: ${CHAVE_GRUPO:-}
+      SERVIDOR_URL: ${SERVIDOR_URL:-https://desafio.fahad.com.br}
+      KAFKA_BOOTSTRAP: kafka:9092
+    volumes:
+      - ./desafio:/desafio
+
+  desafio-submeter:
+    profiles: ["desafio"]
+    build: ./desafio
+    image: bigdata-desafio-tools
+    working_dir: /desafio
+    entrypoint: ["python", "submeter.py"]
+    environment:
+      GRUPO_ID: ${GRUPO_ID:-}
+      CHAVE_GRUPO: ${CHAVE_GRUPO:-}
+      SERVIDOR_URL: ${SERVIDOR_URL:-https://desafio.fahad.com.br}
+      ALARIK_ENDPOINT: http://alarik:8080
+      ALARIK_REGION: ${ALARIK_REGION:-us-east-1}
+      ALARIK_ACCESS_KEY: ${ALARIK_ACCESS_KEY:-ALARIKDESAFIO0000001}
+      ALARIK_SECRET_KEY: ${ALARIK_SECRET_KEY:-alarikdesafio-secret-key-0000000000000001}
+    volumes:
+      - ./desafio:/desafio
 
   mongo:
     image: mongo:7.0
