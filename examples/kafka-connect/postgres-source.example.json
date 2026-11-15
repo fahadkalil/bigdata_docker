@@ -1,0 +1,16 @@
+{
+"connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+"database.hostname": "postgres",
+"database.port": "5432",
+"database.user": "replicator",
+"database.password": "replpass",
+"database.dbname": "bigdata",
+"topic.prefix": "bigdata.cdc",
+"table.include.list": "public.teste",
+"publication.name": "dbz_publication",
+"publication.autocreate.mode": "disabled",
+"plugin.name": "pgoutput",
+"slot.name": "debezium_slot",
+"slot.drop.on.stop": "false",
+"snapshot.mode": "initial"
+}
