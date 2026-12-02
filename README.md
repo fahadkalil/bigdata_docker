@@ -5,7 +5,7 @@
     Flink Dashboard         | localhost | 8081
     Mongo Express (mongodb) | localhost | 8082
     Kafbat (Kafka)          | localhost | 8085    
-    pgAdmin (postgres)      | localhost | 8084        
+    pgweb (postgres)        | localhost | 8084        
     Redis Insight (valkey)  | localhost | 5540
     RabbitMQ Management     | localhost | 15672
     

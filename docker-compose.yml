@@ -1,5 +1,4 @@
 services:  
-
   kafka:
     image: confluentinc/cp-kafka:7.7.7
     container_name: kafka
@@ -53,15 +52,7 @@ services:
       CONNECT_VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
       CONNECT_KEY_CONVERTER_SCHEMAS_ENABLE: "false"
       CONNECT_VALUE_CONVERTER_SCHEMAS_ENABLE: "false"
-      CONNECT_PLUGIN_PATH: "/usr/share/java,/usr/share/confluent-hub-components"
-
-    command: 
-      - "/bin/bash"
-      - "-c"
-      - |
-        # Instala o conector Debezium para Postgres
-        confluent-hub install --no-prompt debezium/debezium-connector-postgresql:latest
-        /etc/confluent/docker/run
+      CONNECT_PLUGIN_PATH: "/usr/share/java,/usr/share/confluent-hub-components,/usr/share/custom-connectors"
 
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8083/connectors || exit 1"]
@@ -69,6 +60,9 @@ services:
       timeout: 10s
       retries: 10
       #start_period: 10s  # gives time for Debezium install + startup
+
+    volumes:
+      - ./kafka-connect-plugins:/usr/share/custom-connectors:ro
 
   kafbat-ui:
     image: ghcr.io/kafbat/kafka-ui:latest
@@ -87,7 +81,7 @@ services:
       KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://kafka-connect:8083    
 
   rabbitmq:
-    image: rabbitmq:3-management
+    image: rabbitmq:3-management-alpine
     container_name: rabbitmq
     ports:
       - 5672:5672
@@ -123,6 +117,9 @@ services:
     command: jobmanager
 
   flink-taskmanager:
+    build:
+      context: .
+      dockerfile: Dockerfile
     image: fahadkalil/my-flink
     container_name: flink-taskmanager
     platform: linux/amd64
@@ -140,45 +137,6 @@ services:
         s3.access-key: ${ALARIK_ACCESS_KEY:-ALARIKDESAFIO0000001}
         s3.secret-key: ${ALARIK_SECRET_KEY:-alarikdesafio-secret-key-0000000000000001}
       - ENABLE_BUILT_IN_PLUGINS=flink-s3-fs-hadoop-1.20.0.jar
-
-  # ---------------------------------------------------------------------------
-  # Desafio "Corrida de Dados" (profile 'desafio': NÃO sobem com o 'docker compose up' normal)
-  #   docker compose run --rm desafio-gerador  --rodada 1
-  #   docker compose run --rm desafio-submeter --rodada 1
-  # Detalhes em desafio/EDITAL.md
-  # ---------------------------------------------------------------------------
-  desafio-gerador:
-    profiles: ["desafio"]
-    build: ./desafio
-    image: bigdata-desafio-tools
-    depends_on:
-      - kafka
-    working_dir: /desafio
-    entrypoint: ["python", "gerador.py"]
-    environment:
-      GRUPO_ID: ${GRUPO_ID:-}
-      CHAVE_GRUPO: ${CHAVE_GRUPO:-}
-      SERVIDOR_URL: ${SERVIDOR_URL:-https://desafio.fahad.com.br}
-      KAFKA_BOOTSTRAP: kafka:9092
-    volumes:
-      - ./desafio:/desafio
-
-  desafio-submeter:
-    profiles: ["desafio"]
-    build: ./desafio
-    image: bigdata-desafio-tools
-    working_dir: /desafio
-    entrypoint: ["python", "submeter.py"]
-    environment:
-      GRUPO_ID: ${GRUPO_ID:-}
-      CHAVE_GRUPO: ${CHAVE_GRUPO:-}
-      SERVIDOR_URL: ${SERVIDOR_URL:-https://desafio.fahad.com.br}
-      ALARIK_ENDPOINT: http://alarik:8080
-      ALARIK_REGION: ${ALARIK_REGION:-us-east-1}
-      ALARIK_ACCESS_KEY: ${ALARIK_ACCESS_KEY:-ALARIKDESAFIO0000001}
-      ALARIK_SECRET_KEY: ${ALARIK_SECRET_KEY:-alarikdesafio-secret-key-0000000000000001}
-    volumes:
-      - ./desafio:/desafio
 
   mongo:
     image: mongo:7.0
@@ -236,7 +194,7 @@ services:
       - redisinsight_data:/data/db
 
   postgres:
-    image: postgres:17
+    image: postgres:17-alpine
     container_name: postgres
     hostname: postgres    
     environment:
@@ -263,27 +221,60 @@ services:
       - "-c"
       - "log_replication_commands=on"
 
-  pgadmin:
-    image: dpage/pgadmin4:latest
-    container_name: pgadmin
+  pgweb:
+    image: sosedoff/pgweb:latest
+    container_name: pgweb
     depends_on:
       postgres:
         condition: service_healthy
     ports:
-      - 8084:80
+      - 8084:8081
     environment:
-      PGADMIN_DEFAULT_EMAIL: pgadmin4@pgadmin.org
-      PGADMIN_DEFAULT_PASSWORD: password
-      PGADMIN_CONFIG_SERVER_MODE: False
-      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: False    
-    healthcheck:
-      test: ["CMD", "wget", "-O", "-", "http://localhost:80/misc/ping"]
-      interval: 10s
-      timeout: 5s
-      start_period: 20s
-      retries: 3
+      # Já abre conectado no banco 'bigdata' (sem tela de login)
+      PGWEB_DATABASE_URL: postgres://admin:admin@postgres:5432/bigdata?sslmode=disable
+    command: ["--queries-dir=/queries"]   # a variável PGWEB_QUERIES_DIR não existe; só o argumento
     volumes:
-      - pgadmin_data:/var/lib/pgadmin
+      # Consultas pré-salvas (aparecem na aba de consultas do pgweb)
+      - ./pgweb/queries:/queries:ro
+
+  # ---------------------------------------------------------------------------
+  # Desafio "Corrida de Dados" (profile 'desafio': NÃO sobem com o 'docker compose up' normal)
+  #   docker compose run --rm desafio-gerador  --rodada 1
+  #   docker compose run --rm desafio-submeter --rodada 1
+  # Detalhes em desafio/EDITAL.md
+  # ---------------------------------------------------------------------------
+  desafio-gerador:
+    profiles: ["desafio"]
+    build: ./desafio
+    image: bigdata-desafio-tools
+    depends_on:
+      - kafka
+    working_dir: /desafio
+    entrypoint: ["python", "gerador.py"]
+    environment:
+      GRUPO_ID: ${GRUPO_ID:-}
+      CHAVE_GRUPO: ${CHAVE_GRUPO:-}
+      SERVIDOR_URL: ${SERVIDOR_URL:-https://desafio.fahad.com.br}
+      KAFKA_BOOTSTRAP: kafka:9092
+    volumes:
+      - ./desafio:/desafio
+
+  desafio-submeter:
+    profiles: ["desafio"]
+    build: ./desafio
+    image: bigdata-desafio-tools
+    working_dir: /desafio
+    entrypoint: ["python", "submeter.py"]
+    environment:
+      GRUPO_ID: ${GRUPO_ID:-}
+      CHAVE_GRUPO: ${CHAVE_GRUPO:-}
+      SERVIDOR_URL: ${SERVIDOR_URL:-https://desafio.fahad.com.br}
+      ALARIK_ENDPOINT: http://alarik:8080
+      ALARIK_REGION: ${ALARIK_REGION:-us-east-1}
+      ALARIK_ACCESS_KEY: ${ALARIK_ACCESS_KEY:-ALARIKDESAFIO0000001}
+      ALARIK_SECRET_KEY: ${ALARIK_SECRET_KEY:-alarikdesafio-secret-key-0000000000000001}
+    volumes:
+      - ./desafio:/desafio
 
 volumes:
   kafka_data:
@@ -294,4 +285,3 @@ volumes:
   valkey_data:
   redisinsight_data:
   postgres_data:
-  pgadmin_data:
