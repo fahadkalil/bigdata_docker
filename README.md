@@ -51,15 +51,15 @@ Para o desafio, suba só o necessário: `docker compose up -d kafka flink-jobman
 
     git clone https://github.com/fahadkalil/bigdata_docker.git
     cd bigdata_docker
-    docker compose up -d --pull=always --force-recreate
+    docker compose up -d --no-start --pull=always --force-recreate
 
 ### Atualizar repositório git + containers do Docker
 
     git pull
-    docker compose up -d --remove-orphans --force-recreate
+    docker compose up -d --no-start --remove-orphans --force-recreate
 
 ### ⚠️ Atualização completa: repositório git + imagens e containers do Docker ⚠️
 
     git pull
-    docker compose up -d --remove-orphans --pull=always --force-recreate
+    docker compose up -d --no-start --remove-orphans --pull=always --force-recreate
     
