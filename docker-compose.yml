@@ -1,6 +1,6 @@
 services:  
   kafka:
-    image: confluentinc/cp-kafka:7.7.7
+    image: confluentinc/cp-kafka:8.3.3
     container_name: kafka
     hostname: kafka
     ports:
@@ -31,7 +31,7 @@ services:
       - kafka_secrets:/etc/kafka/secrets      
    
   kafka-connect:
-    image: confluentinc/cp-kafka-connect:7.7.7
+    image: confluentinc/cp-kafka-connect:8.3.3
     container_name: kafka-connect
     hostname: kafka-connect
     depends_on:
@@ -142,7 +142,7 @@ services:
     image: mongo:7.0
     container_name: mongo
     hostname: mongo
-    command: ["--replSet", "rs0", "--bind_ip_all", "--port", "27017"]
+    command: ["--replSet", "rs0", "--bind_ip_all", "--port", "27017", "--wiredTigerCacheSizeGB", "0.25"]
     ports:
       - 27017:27017
     healthcheck:
@@ -171,7 +171,7 @@ services:
       ME_CONFIG_BASICAUTH_PASSWORD: pass
 
   valkey:
-    image: valkey/valkey:latest
+    image: valkey/valkey:9.2-alpine
     container_name: valkey-redis    
     hostname: valkey
     ports:
