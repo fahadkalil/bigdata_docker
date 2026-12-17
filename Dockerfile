@@ -14,7 +14,7 @@ RUN set -ex; \
 # Install pyflink
 RUN set -ex; \
   python -m pip install --no-cache-dir --upgrade pip; \
-  pip install --no-cache-dir apache-flink==1.20.0 redis confluent-kafka
+  pip install --no-cache-dir apache-flink==1.20.0 redis confluent-kafka boto3
 
 WORKDIR /opt/flink
 COPY --chown=flink:flink ./connectors/*.jar ./lib
